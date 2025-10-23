@@ -23,7 +23,6 @@ export default class InicioComponent implements OnInit {
   // Datos para estadísticas
   estadisticasGenerales: EstadisticasVentas | null = null;
   productosMasVendidos: ProductoVendido[] = [];
-  productosConMasGanancias: ProductoVendido[] = [];
   ultimosEmpleados: Empleados[] = [];
 
   // Datos para gráficos
@@ -34,17 +33,6 @@ export default class InicioComponent implements OnInit {
       label: 'Cantidad Vendida',
       backgroundColor: 'rgba(54, 162, 235, 0.8)',
       borderColor: 'rgba(54, 162, 235, 1)',
-      borderWidth: 1
-    }]
-  };
-
-  gananciasData: ChartData<'bar'> = {
-    labels: [],
-    datasets: [{
-      data: [],
-      label: 'Ganancias (S/)',
-      backgroundColor: 'rgba(75, 192, 192, 0.8)',
-      borderColor: 'rgba(75, 192, 192, 1)',
       borderWidth: 1
     }]
   };
@@ -70,9 +58,39 @@ export default class InicioComponent implements OnInit {
   ventasOptions: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: true,
+        position: 'top'
+      },
+      title: {
+        display: false
+      }
+    },
     scales: {
-      x: { type: 'category' },
-      y: { beginAtZero: true }
+      x: { 
+        type: 'category',
+        ticks: {
+          maxRotation: 90, // Rotación vertical
+          minRotation: 90, // Forzar rotación vertical
+          font: {
+            size: 11
+          }
+        }
+      },
+      y: { 
+        beginAtZero: true,
+        ticks: {
+          precision: 0,
+          font: {
+            size: 11
+          }
+        }
+      }
+    },
+    interaction: {
+      intersect: false,
+      mode: 'index'
     }
   };
 
@@ -104,9 +122,6 @@ export default class InicioComponent implements OnInit {
         this.productosMasVendidos = estadisticas.productosVendidos
           .sort((a, b) => b.CantidadVendida - a.CantidadVendida)
           .slice(0, 5);
-        this.productosConMasGanancias = estadisticas.productosVendidos
-          .sort((a, b) => b.TotalGanancias - a.TotalGanancias)
-          .slice(0, 5);
         this.cdr.markForCheck();
       },
       error: (error) => {
@@ -121,22 +136,13 @@ export default class InicioComponent implements OnInit {
    * Carga los datos para los gráficos
    */
   cargarGraficos(): void {
-    // Gráfico de productos más vendidos
-    this.estadisticasService.obtenerDatosGraficoVentas(5).subscribe({
+    // Gráfico de productos más vendidos (solo 7 productos para mejor visualización)
+    this.estadisticasService.obtenerDatosGraficoVentas(7).subscribe({
       next: (data) => {
         this.ventasData = data;
         this.cdr.markForCheck();
       },
       error: (error) => console.error('Error al cargar gráfico de ventas:', error)
-    });
-
-    // Gráfico de ganancias
-    this.estadisticasService.obtenerDatosGraficoGanancias(5).subscribe({
-      next: (data) => {
-        this.gananciasData = data;
-        this.cdr.markForCheck();
-      },
-      error: (error) => console.error('Error al cargar gráfico de ganancias:', error)
     });
 
     // Gráfico de estados de pedidos
